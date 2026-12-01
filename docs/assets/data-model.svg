@@ -1,0 +1,27 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 240" role="img" aria-labelledby="title desc">
+<title id="title">Данные Users Service</title>
+<desc id="desc">Пользователь связан с необязательными локальными учётными данными и множеством сессий.</desc>
+<rect width="960" height="240" rx="12" fill="#f5f7fb"/>
+<g fill="#fff" stroke="#486ca3" stroke-width="2">
+<rect x="25" y="40" width="250" height="160" rx="10"/>
+<rect x="355" y="40" width="250" height="160" rx="10"/>
+<rect x="685" y="40" width="250" height="160" rx="10"/>
+<path d="M275 120H355M605 120H685"/>
+</g>
+<g font-family="sans-serif" fill="#172a46" font-size="17">
+<text x="45" y="75" font-weight="bold">local_credentials</text>
+<text x="45" y="110">user_id → users.id</text>
+<text x="45" y="142">password_hash</text>
+<text x="45" y="178" font-size="14">0 или 1 запись на пользователя</text>
+<text x="375" y="75" font-weight="bold">users</text>
+<text x="375" y="110">id: INT IDENTITY</text>
+<text x="375" y="142">email: уникальный</text>
+<text x="375" y="174">created_at</text>
+<text x="705" y="75" font-weight="bold">sessions</text>
+<text x="705" y="110">user_id → users.id</text>
+<text x="705" y="142">token_hash · expires_at</text>
+<text x="705" y="174">revoked_at</text>
+<text x="295" y="107" font-size="14">0..1</text>
+<text x="625" y="107" font-size="14">0..N</text>
+</g>
+</svg>

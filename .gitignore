@@ -1,0 +1,6 @@
+/bin/
+/.venv-docs/
+/site/
+__pycache__/
+/.docs-tools/
+/.env
