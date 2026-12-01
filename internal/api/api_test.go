@@ -7,11 +7,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hedgehog-pm/users-service/internal/usecase/auth"
+	"github.com/hedgehog-pm/users-service/internal/usecase"
 )
 
 func TestHTTPGuards(t *testing.T) {
-	tokens, err := auth.NewTokens([]byte(strings.Repeat("k", 32)), "issuer", "audience", time.Minute)
+	tokens, err := usecase.NewTokens([]byte(strings.Repeat("k", 32)), "issuer", "audience", time.Minute)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -13,12 +13,12 @@ title: Архитектура и данные
 | `cmd/service` | Конфигурация процесса, зависимости, HTTP и остановка |
 | `cmd/migrate` | Применение Goose-миграций |
 | `internal/api` | Echo v5, HTTP-защита, преобразование DTO и ошибок |
-| `internal/usecase/auth` | Регистрация, вход, обновление, выход, смена пароля, получение пользователя; интерфейсы хранилищ |
+| `internal/usecase` | Регистрация, вход, обновление, выход, смена пароля, получение пользователя; интерфейсы хранилищ |
 | `internal/domain` | User, Credentials, Session и доменные ошибки |
 | `internal/repository/user` | PostgreSQL-адаптер и исходные SQL-запросы |
 | `internal/storage/postgres` | Executor, Transactor.InTx и MapError |
-| `internal/generated/api/auth` | Строгие обработчики и DTO oapi-codegen |
-| `internal/generated/bob/user` | Bob-запросы и сканеры результатов |
+| `internal/generated/api` | Строгие обработчики и DTO oapi-codegen |
+| `internal/generated/bob` | Bob-запросы и сканеры результатов |
 | `api/server/auth` | Исходный OpenAPI-контракт и настройки генерации |
 
 HTTP-слой вызывает сценарии, сценарии зависят от интерфейсов хранилищ.

@@ -14,7 +14,7 @@ import (
 
 	"github.com/hedgehog-pm/users-service/internal/api"
 	"github.com/hedgehog-pm/users-service/internal/repository/user"
-	"github.com/hedgehog-pm/users-service/internal/usecase/auth"
+	"github.com/hedgehog-pm/users-service/internal/usecase"
 )
 
 func TestAuthenticationHTTP(t *testing.T) {
@@ -43,14 +43,14 @@ func TestAuthenticationHTTP(t *testing.T) {
 		}
 	})
 
-	tokens, err := auth.NewTokens([]byte(strings.Repeat("k", 32)), "issuer", "audience", time.Minute)
+	tokens, err := usecase.NewTokens([]byte(strings.Repeat("k", 32)), "issuer", "audience", time.Minute)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	store := user.NewPostgres(pool)
 
-	usecase, err := auth.NewAuth(store, store, tokens, time.Hour)
+	usecase, err := usecase.NewAuth(store, store, tokens, time.Hour)
 	if err != nil {
 		t.Fatal(err)
 	}

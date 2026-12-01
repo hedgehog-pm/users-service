@@ -13,25 +13,25 @@ import (
 	echomiddleware "github.com/oapi-codegen/echo-v5-middleware"
 
 	"github.com/hedgehog-pm/users-service/internal/domain"
-	generated "github.com/hedgehog-pm/users-service/internal/generated/api/auth"
-	"github.com/hedgehog-pm/users-service/internal/usecase/auth"
+	generated "github.com/hedgehog-pm/users-service/internal/generated/api"
+	"github.com/hedgehog-pm/users-service/internal/usecase"
 )
 
 const cookieName = "refresh_token"
 
 type API struct {
-	auth   *auth.Auth
-	tokens *auth.Tokens
+	auth   *usecase.Auth
+	tokens *usecase.Tokens
 	origin string
 }
 
-func New(usecase *auth.Auth, tokens *auth.Tokens, origin string) (http.Handler, error) {
+func New(auth *usecase.Auth, tokens *usecase.Tokens, origin string) (http.Handler, error) {
 	spec, err := generated.GetSpec()
 	if err != nil {
 		return nil, err
 	}
 
-	api := &API{auth: usecase, tokens: tokens, origin: origin}
+	api := &API{auth: auth, tokens: tokens, origin: origin}
 	server := echo.New()
 	server.HTTPErrorHandler = HTTPErrorHandler
 	generated.RegisterHandlers(server.Group("", echomiddleware.OapiRequestValidator(spec)), generated.NewStrictHandler(api, nil))

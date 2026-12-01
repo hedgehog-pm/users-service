@@ -14,7 +14,7 @@ import (
 
 	"github.com/hedgehog-pm/users-service/internal/api"
 	"github.com/hedgehog-pm/users-service/internal/repository/user"
-	"github.com/hedgehog-pm/users-service/internal/usecase/auth"
+	"github.com/hedgehog-pm/users-service/internal/usecase"
 )
 
 func main() {
@@ -25,7 +25,7 @@ func main() {
 }
 
 func run() error {
-	config, err := auth.LoadConfig(os.Getenv)
+	config, err := usecase.LoadConfig(os.Getenv)
 	if err != nil {
 		return err
 	}
@@ -46,14 +46,14 @@ func run() error {
 		return err
 	}
 
-	tokens, err := auth.NewTokens([]byte(config.JWTSecret), config.Issuer, config.Audience, config.AccessTTL)
+	tokens, err := usecase.NewTokens([]byte(config.JWTSecret), config.Issuer, config.Audience, config.AccessTTL)
 	if err != nil {
 		return err
 	}
 
 	store := user.NewPostgres(pool)
 
-	auth, err := auth.NewAuth(store, store, tokens, config.RefreshTTL)
+	auth, err := usecase.NewAuth(store, store, tokens, config.RefreshTTL)
 	if err != nil {
 		return err
 	}

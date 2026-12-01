@@ -10,7 +10,7 @@ import (
 	"github.com/stephenafamo/scan/pgxscan"
 
 	"github.com/hedgehog-pm/users-service/internal/domain"
-	queries "github.com/hedgehog-pm/users-service/internal/generated/bob/user"
+	queries "github.com/hedgehog-pm/users-service/internal/generated/bob"
 	"github.com/hedgehog-pm/users-service/internal/storage/postgres"
 )
 

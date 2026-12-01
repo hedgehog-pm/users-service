@@ -23,9 +23,9 @@ generate: generate-sql generate-api
 
 generate-sql:
 	@test -n "$$PSQL_DSN" || (echo 'PSQL_DSN must point to a migrated PostgreSQL database'; exit 1)
-	@mkdir -p internal/generated/bob/user
-	@cp internal/repository/user/queries.sql internal/generated/bob/user/queries.sql
-	@trap 'rm -f internal/generated/bob/user/queries.sql' EXIT; go tool bobgen-psql -c bobgen.yaml
+	@mkdir -p internal/generated/bob
+	@cp internal/repository/user/queries.sql internal/generated/bob/queries.sql
+	@trap 'rm -f internal/generated/bob/queries.sql' EXIT; go tool bobgen-psql -c bobgen.yaml
 	$(MAKE) check-generated
 
 migrate:
