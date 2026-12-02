@@ -1,16 +1,43 @@
-# service-bolerplate
+# Users Service
 
-Шаблон сервиса с точкой входа в `cmd/service`, настроенным линтером
-и правилами работы с кодом.
+HTTP API для регистрации, входа по email и паролю и управления сессиями. Сервис написан на Go и хранит пользователей в PostgreSQL.
 
-Создайте сервис:
+[Локальный запуск и настройки](docs/setup.md) · [API](docs/api/index.md) · [Схема базы](docs/architecture.md)
 
-```sh
-go run golang.org/x/tools/cmd/gonew@latest \
-  github.com/hedgehog-pm/service-bolerplate@latest \
-  github.com/hedgehog-pm/my-service
+## Запуск
+
+Нужны Go версии из `go.mod` и запущенный Docker Desktop с Linux containers.
+Все команды выполняются из папки `users-service`.
+
+Создайте в ней файл `.env` с локальными настройками:
+
+```dotenv
+DATABASE_URL=postgres://users:users@localhost:5434/users?sslmode=disable
+PUBLIC_ORIGIN=http://localhost:8081
+JWT_SECRET=local-development-jwt-secret-32-bytes
 ```
 
-Если БД не нужна, удалите `cmd/migrate`, `migrations`, `bobgen.yaml`
-и настройки БД из `Makefile`. Удалите `bobgen-psql` из блока `tool` в `go.mod`
-и выполните `go mod tidy`.
+Затем запустите PostgreSQL, примените миграции и запустите API:
+
+```sh
+docker compose up -d --wait
+go run ./cmd/migrate
+go run ./cmd/service
+```
+
+API доступен на `http://localhost:8081`. Compose запускает PostgreSQL на порту
+`5434`, база и пользователь — `users`, пароль — `users`. Мигратор и сервис
+автоматически читают `.env` из текущей папки. Приоритет настроек от высшего
+к низшему: окружение процесса, `.env.override`, `.env`.
+Пример `JWT_SECRET` предназначен только для локальной разработки.
+
+API останавливается по Ctrl+C. Для остановки базы выполните
+`docker compose down`; данные сохранятся в Docker-томе.
+
+## Проверки
+
+Из корня репозитория выполните `go build ./cmd/...` для сборки и `make lint` для проверки кода. После изменения OpenAPI выполните `make generate-api`.
+
+## Документация
+
+Для документации установите зависимости в окружение Python командой `python -m pip install -r requirements-docs.txt`. Команда `python -m mkdocs serve` открывает локальный сервер, `python -m mkdocs build --strict` собирает сайт. По образцу [service-tracker](https://github.com/hedgehog-pm/service-tracker/blob/main/scripts/docs.py) короткий хук MkDocs добавляет в сайт исходный OpenAPI-контракт.

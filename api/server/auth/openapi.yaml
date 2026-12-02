@@ -1,0 +1,208 @@
+openapi: 3.0.3
+info:
+  title: Users authentication
+  version: 1.0.0
+paths:
+  /auth/register:
+    post:
+      operationId: Register
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+  /auth/login:
+    post:
+      operationId: Login
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pair'
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+  /auth/refresh:
+    post:
+      operationId: Refresh
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pair'
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: refresh_token
+        in: cookie
+        schema:
+          type: string
+  /auth/logout:
+    post:
+      operationId: Logout
+      responses:
+        '204':
+          description: Success
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: refresh_token
+        in: cookie
+        schema:
+          type: string
+  /auth/change-password:
+    post:
+      operationId: ChangePassword
+      responses:
+        '204':
+          description: Success
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChange'
+      parameters:
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+  /users/me:
+    get:
+      operationId: Me
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+components:
+  schemas:
+    Credentials:
+      type: object
+      additionalProperties: false
+      required:
+      - email
+      - password
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+    PasswordChange:
+      type: object
+      additionalProperties: false
+      required:
+      - current_password
+      - new_password
+      properties:
+        current_password:
+          type: string
+        new_password:
+          type: string
+    User:
+      type: object
+      required:
+      - id
+      - email
+      - created_at
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        email:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+    Pair:
+      type: object
+      required:
+      - access_token
+      - token_type
+      properties:
+        access_token:
+          type: string
+        token_type:
+          type: string
+    Error:
+      type: object
+      required:
+      - code
+      - error
+      properties:
+        code:
+          type: string
+        error:
+          type: string
