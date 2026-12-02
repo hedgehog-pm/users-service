@@ -17,8 +17,3 @@ CREATE TABLE sessions (
 );
 CREATE INDEX sessions_user_id ON sessions(user_id);
 CREATE INDEX sessions_expires_at ON sessions(expires_at);
-
--- +goose Down
-DROP TABLE sessions;
-DROP TABLE local_credentials;
-DROP TABLE users;

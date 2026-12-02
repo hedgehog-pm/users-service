@@ -1,60 +1,43 @@
 # Users Service
 
-Сервис аутентификации Hedgehog PM: регистрация, вход по email и паролю,
-JWT access-токены, refresh-сессии, выход и смена пароля. Стек: Go, Echo, PostgreSQL.
+HTTP API для регистрации, входа по email и паролю и управления сессиями. Сервис написан на Go и хранит пользователей в PostgreSQL.
+
+[Локальный запуск и настройки](docs/setup.md) · [API](docs/api/index.md) · [Схема базы](docs/architecture.md)
 
 ## Запуск
 
-Нужны Go версии из `go.mod` и запущенный Docker Desktop (Linux containers). Из каталога `users-service`
-выполните в PowerShell:
+Нужны Go версии из `go.mod` и запущенный Docker Desktop с Linux containers.
+Все команды выполняются из папки `users-service`.
 
-```powershell
+Создайте в ней файл `.env` с локальными настройками:
+
+```dotenv
+DATABASE_URL=postgres://users:users@localhost:5434/users?sslmode=disable
+PUBLIC_ORIGIN=http://localhost:8081
+JWT_SECRET=local-development-jwt-secret-32-bytes
+```
+
+Затем запустите PostgreSQL, примените миграции и запустите API:
+
+```sh
 docker compose up -d --wait
-$env:DATABASE_URL = 'postgres://users:users@localhost:5434/users?sslmode=disable'
-$env:PUBLIC_ORIGIN = 'http://localhost:8081'
-$env:JWT_SECRET = 'local-development-jwt-secret-32-bytes'
 go run ./cmd/migrate
 go run ./cmd/service
 ```
 
-Compose запускает только PostgreSQL на `localhost:5434`. Локальные креды
-`users/users`, база `users`, заранее заданы в `compose.yaml`.
-Go читает переменные окружения, без загрузки `.env` и скриптов запуска.
-JWT_SECRET в примере — фиксированный ключ только для локальной разработки.
-API доступен на `http://localhost:8081`.
-Локально можно работать по HTTP. Для фронтенда на другом порту настройте proxy
-в dev-server и PUBLIC_ORIGIN — см. [настройку окружения](docs/setup.md).
+API доступен на `http://localhost:8081`. Compose запускает PostgreSQL на порту
+`5434`, база и пользователь — `users`, пароль — `users`. Мигратор и сервис
+автоматически читают `.env` из текущей папки. Приоритет настроек от высшего
+к низшему: окружение процесса, `.env.override`, `.env`.
+Пример `JWT_SECRET` предназначен только для локальной разработки.
 
-```sh
-docker compose logs -f postgres
-docker compose down
-```
-
-API останавливается по Ctrl+C в терминале запуска. Остановка Compose сохраняет данные БД.
+API останавливается по Ctrl+C. Для остановки базы выполните
+`docker compose down`; данные сохранятся в Docker-томе.
 
 ## Проверки
 
-Нужны Go версии из `go.mod` и `make`. Команды выполняются из `users-service`:
-
-```sh
-make fmt                  # форматирование
-make lint                 # линтер и проверка архитектуры
-go test ./...             # тесты
-go build ./cmd/...        # сборка сервиса и мигратора
-make check-generated      # проверка сгенерированного кода
-make docs-build           # строгая сборка документации
-```
-
-Для интеграционных тестов задайте `TEST_DATABASE_URL` на отдельную БД
-с применёнными миграциями; без переменной PostgreSQL-тесты пропускаются.
-Инструкции по миграциям, race-проверке, генерации SQL/OpenAPI и особенностям
-линтера в Windows — в [руководстве разработчика](docs/development.md).
+Из корня репозитория выполните `go build ./cmd/...` для сборки и `make lint` для проверки кода. После изменения OpenAPI выполните `make generate-api`.
 
 ## Документация
 
-`make docs` запускает документацию на `http://127.0.0.1:8000`.
-В Windows без make: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/docs.ps1`.
-
-[Настройки](docs/setup.md) · [Быстрый старт](docs/quick-start.md) ·
-[API](docs/api/index.md) · [Архитектура](docs/architecture.md) ·
-[Ограничения](docs/limitations.md)
+Для документации установите зависимости в окружение Python командой `python -m pip install -r requirements-docs.txt`. Команда `python -m mkdocs serve` открывает локальный сервер, `python -m mkdocs build --strict` собирает сайт. По образцу [service-tracker](https://github.com/hedgehog-pm/service-tracker/blob/main/scripts/docs.py) короткий хук MkDocs добавляет в сайт исходный OpenAPI-контракт.

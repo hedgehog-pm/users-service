@@ -11,6 +11,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
+
+	"github.com/hedgehog-pm/users-service/internal/config"
 )
 
 func main() {
@@ -21,6 +23,10 @@ func main() {
 }
 
 func run(ctx context.Context) error {
+	if err := config.LoadEnvFiles(); err != nil {
+		return err
+	}
+
 	dsn := flag.String("dsn", os.Getenv("DATABASE_URL"), "PostgreSQL connection string")
 	directory := flag.String(
 		"migrations",

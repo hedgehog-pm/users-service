@@ -11,6 +11,7 @@ import (
 
 	"github.com/labstack/echo/v5"
 	echomiddleware "github.com/oapi-codegen/echo-v5-middleware"
+	"github.com/samber/lo"
 
 	"github.com/hedgehog-pm/users-service/internal/domain"
 	generated "github.com/hedgehog-pm/users-service/internal/generated/api"
@@ -59,16 +60,8 @@ func (a *API) Login(ctx context.Context, r generated.LoginRequestObject) (genera
 	return generated.Login200JSONResponse{Body: generated.Pair{AccessToken: pair.AccessToken, TokenType: pair.TokenType}, Headers: generated.Login200ResponseHeaders{SetCookie: &cookie}}, nil
 }
 
-func cookieValue(value *string) string {
-	if value == nil {
-		return ""
-	}
-
-	return *value
-}
-
 func (a *API) Refresh(ctx context.Context, r generated.RefreshRequestObject) (generated.RefreshResponseObject, error) {
-	pair, err := a.auth.Refresh(ctx, cookieValue(r.Params.RefreshToken))
+	pair, err := a.auth.Refresh(ctx, lo.FromPtr(r.Params.RefreshToken))
 	if err != nil {
 		return nil, err
 	}
@@ -79,7 +72,7 @@ func (a *API) Refresh(ctx context.Context, r generated.RefreshRequestObject) (ge
 }
 
 func (a *API) Logout(ctx context.Context, r generated.LogoutRequestObject) (generated.LogoutResponseObject, error) {
-	if err := a.auth.Logout(ctx, cookieValue(r.Params.RefreshToken)); err != nil {
+	if err := a.auth.Logout(ctx, lo.FromPtr(r.Params.RefreshToken)); err != nil {
 		return nil, err
 	}
 

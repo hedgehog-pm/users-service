@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/hedgehog-pm/users-service/internal/api"
+	"github.com/hedgehog-pm/users-service/internal/config"
 	"github.com/hedgehog-pm/users-service/internal/repository/user"
 	"github.com/hedgehog-pm/users-service/internal/usecase"
 )
@@ -25,7 +26,7 @@ func main() {
 }
 
 func run() error {
-	config, err := usecase.LoadConfig(os.Getenv)
+	config, err := config.Load()
 	if err != nil {
 		return err
 	}

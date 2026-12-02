@@ -4,3 +4,4 @@
 __pycache__/
 /.docs-tools/
 /.env
+/.env.override

@@ -17,11 +17,6 @@ func (a *API) protect(next http.Handler) http.Handler {
 
 		if r.Method == http.MethodPost {
 			r.Body = http.MaxBytesReader(w, r.Body, 8192)
-			// Exact Origin plus a custom header prevents cookie-based cross-site requests.
-			if origin := r.Header.Get("Origin"); (origin != "" && origin != a.origin) || r.Header.Get("X-CSRF-Protection") != "1" {
-				writeJSON(w, http.StatusForbidden, map[string]string{"code": "csrf_rejected", "error": "invalid CSRF protection"})
-				return
-			}
 		}
 
 		ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)

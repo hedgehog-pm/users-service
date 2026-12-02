@@ -1,73 +1,17 @@
 site_name: users-service
 site_url: https://hedgehog-pm.github.io/users-service/
-site_description: Пользователи, локальная аутентификация и сессии
-
 theme:
   name: material
   language: ru
-  palette:
-    - media: "(prefers-color-scheme: light)"
-      scheme: default
-      toggle:
-        icon: material/weather-night
-        name: Включить тёмную тему
-    - media: "(prefers-color-scheme: dark)"
-      scheme: slate
-      toggle:
-        icon: material/weather-sunny
-        name: Включить светлую тему
-  features:
-    - content.code.copy
-    - search.highlight
-
 plugins:
-  - search:
-      lang:
-        - ru
-        - en
+  - search
   - swagger-ui-tag:
       supportedSubmitMethods: []
       validatorUrl: none
-
 hooks:
   - scripts/docs.py
-
-markdown_extensions:
-  - admonition
-  - attr_list
-  - tables
-  - toc:
-      permalink: true
-  - pymdownx.highlight
-  - pymdownx.superfences
-
-extra_css:
-  - stylesheets/extra.css
-
-validation:
-  nav:
-    omitted_files: warn
-  links:
-    not_found: warn
-    anchors: warn
-
 nav:
   - О сервисе: index.md
-  - Начать работу:
-      - Основные понятия: concepts.md
-      - Запуск и конфигурация: setup.md
-      - Зарегистрироваться и войти: quick-start.md
-  - Руководства:
-      - Сессии и выход: guides/sessions.md
-      - Смена пароля: guides/password.md
-      - Подключение браузерного клиента: guides/browser.md
-  - Для frontend:
-      - Запросы и ответы: frontend/contract.md
-      - Пример API-клиента: frontend/client.md
-      - Приёмочные сценарии: frontend/checklist.md
-  - Разработчикам:
-      - Архитектура и данные: architecture.md
-      - Проверки и генерация: development.md
-  - Ограничения: limitations.md
-  - FAQ: faq.md
-  - API и Swagger: api/index.md
+  - Запуск: setup.md
+  - HTTP API: api/index.md
+  - Хранение данных: architecture.md

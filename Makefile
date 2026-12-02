@@ -1,6 +1,9 @@
 .PHONY: fmt lint check-generated generate generate-sql migrate
 
-export DATABASE_URL ?= postgres://users:users@localhost:5434/users?sslmode=disable
+DATABASE_URL ?= postgres://users:users@localhost:5434/users?sslmode=disable
+ifeq ($(wildcard .env .env.override),)
+export DATABASE_URL
+endif
 export PSQL_DSN ?= $(DATABASE_URL)
 
 lint:
@@ -36,24 +39,13 @@ generate-api:
 	go tool oapi-codegen -config api/server/auth/oapi-codegen.yaml api/server/auth/openapi.yaml
 
 .PHONY: docs docs-build docs-install
-ifeq ($(OS),Windows_NT)
+PYTHON ?= python
+
 docs-install:
-	powershell -NoProfile -ExecutionPolicy Bypass -File scripts/docs.ps1 -Action install
+	$(PYTHON) -m pip install -r requirements-docs.txt
 
 docs:
-	powershell -NoProfile -ExecutionPolicy Bypass -File scripts/docs.ps1 -Action serve
+	$(PYTHON) -m mkdocs serve
 
 docs-build:
-	powershell -NoProfile -ExecutionPolicy Bypass -File scripts/docs.ps1 -Action build
-else
-PYTHON ?= python3
-docs-install:
-	$(PYTHON) -m venv .venv-docs
-	.venv-docs/bin/python -m pip install -r requirements-docs.txt
-
-docs: docs-install
-	.venv-docs/bin/python -m mkdocs serve
-
-docs-build: docs-install
-	.venv-docs/bin/python -m mkdocs build --strict
-endif
+	$(PYTHON) -m mkdocs build --strict
