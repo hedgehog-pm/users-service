@@ -6,6 +6,8 @@ paths:
   /auth/register:
     post:
       operationId: Register
+      tags: [public]
+      description: Email must be lowercase. Passwords must contain at least 12 Unicode characters and at most 72 UTF-8 bytes.
       responses:
         '201':
           description: Success
@@ -29,12 +31,8 @@ paths:
     post:
       operationId: Login
       responses:
-        '200':
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Pair'
+        '204':
+          description: Session created
           headers:
             Set-Cookie:
               schema:
@@ -51,31 +49,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/Credentials'
-  /auth/refresh:
-    post:
-      operationId: Refresh
-      responses:
-        '200':
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Pair'
-          headers:
-            Set-Cookie:
-              schema:
-                type: string
-        default:
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-      parameters:
-      - name: refresh_token
-        in: cookie
-        schema:
-          type: string
   /auth/logout:
     post:
       operationId: Logout
@@ -93,36 +66,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
       parameters:
-      - name: refresh_token
+      - name: session
         in: cookie
-        schema:
-          type: string
-  /auth/change-password:
-    post:
-      operationId: ChangePassword
-      responses:
-        '204':
-          description: Success
-          headers:
-            Set-Cookie:
-              schema:
-                type: string
-        default:
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PasswordChange'
-      parameters:
-      - name: Authorization
-        in: header
-        required: true
         schema:
           type: string
   /users/me:
@@ -142,11 +87,38 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
       parameters:
-      - name: Authorization
-        in: header
-        required: true
+      - name: session
+        in: cookie
         schema:
           type: string
+  /internal/auth/session:
+    get:
+      operationId: CheckSession
+      parameters:
+      - name: session
+        in: cookie
+        schema:
+          type: string
+      responses:
+        '204':
+          description: Valid session
+          headers:
+            X-UserId:
+              required: true
+              schema:
+                type: string
+        '401':
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 components:
   schemas:
     Credentials:
@@ -159,17 +131,6 @@ components:
         email:
           type: string
         password:
-          type: string
-    PasswordChange:
-      type: object
-      additionalProperties: false
-      required:
-      - current_password
-      - new_password
-      properties:
-        current_password:
-          type: string
-        new_password:
           type: string
     User:
       type: object
@@ -186,16 +147,6 @@ components:
         created_at:
           type: string
           format: date-time
-    Pair:
-      type: object
-      required:
-      - access_token
-      - token_type
-      properties:
-        access_token:
-          type: string
-        token_type:
-          type: string
     Error:
       type: object
       required:

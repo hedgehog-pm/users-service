@@ -12,7 +12,9 @@ exclude:
 components:
   main: { in: cmd/** }
   config: { in: internal/config/** }
+  e2e: { in: tests/e2e }
   domain: { in: internal/domain/** }
+  password: { in: internal/password }
   service: { in: [internal/service/**, internal/usecase/**] }
   handler: { in: [internal/handler/**, internal/api/**] }
   repository: { in: internal/repository/** }
@@ -23,7 +25,11 @@ components:
 deps:
   main:
     anyProjectDeps: true
+  e2e:
+    mayDependOn: [contracts]
   domain:
+    mayDependOn: [domain]
+  password:
     mayDependOn: [domain]
   service:
     mayDependOn: [domain, service]

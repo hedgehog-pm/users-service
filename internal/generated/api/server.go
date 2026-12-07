@@ -33,18 +33,6 @@ type Error struct {
 	Error string `json:"error"`
 }
 
-// Pair defines model for Pair.
-type Pair struct {
-	AccessToken string `json:"access_token"`
-	TokenType   string `json:"token_type"`
-}
-
-// PasswordChange defines model for PasswordChange.
-type PasswordChange struct {
-	CurrentPassword string `json:"current_password"`
-	NewPassword     string `json:"new_password"`
-}
-
 // User defines model for User.
 type User struct {
 	CreatedAt time.Time `json:"created_at"`
@@ -52,40 +40,26 @@ type User struct {
 	ID        int       `json:"id"`
 }
 
-// ChangePasswordParams defines parameters for ChangePassword.
-type ChangePasswordParams struct {
-	Authorization string `json:"Authorization"`
-}
-
 // LogoutParams defines parameters for Logout.
 type LogoutParams struct {
-	RefreshToken *string `form:"refresh_token,omitempty" json:"refresh_token,omitempty"`
+	Session *string `form:"session,omitempty" json:"session,omitempty"`
 }
 
-// RefreshParams defines parameters for Refresh.
-type RefreshParams struct {
-	RefreshToken *string `form:"refresh_token,omitempty" json:"refresh_token,omitempty"`
+// CheckSessionParams defines parameters for CheckSession.
+type CheckSessionParams struct {
+	Session *string `form:"session,omitempty" json:"session,omitempty"`
 }
 
 // MeParams defines parameters for Me.
 type MeParams struct {
-	Authorization string `json:"Authorization"`
+	Session *string `form:"session,omitempty" json:"session,omitempty"`
 }
-
-// ChangePasswordJSONRequestBody defines body for ChangePassword for application/json ContentType.
-type ChangePasswordJSONRequestBody = PasswordChange
 
 // LoginJSONRequestBody defines body for Login for application/json ContentType.
 type LoginJSONRequestBody = Credentials
 
-// RegisterJSONRequestBody defines body for Register for application/json ContentType.
-type RegisterJSONRequestBody = Credentials
-
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
-
-	// (POST /auth/change-password)
-	ChangePassword(ctx *echo.Context, params ChangePasswordParams) error
 
 	// (POST /auth/login)
 	Login(ctx *echo.Context) error
@@ -93,11 +67,8 @@ type ServerInterface interface {
 	// (POST /auth/logout)
 	Logout(ctx *echo.Context, params LogoutParams) error
 
-	// (POST /auth/refresh)
-	Refresh(ctx *echo.Context, params RefreshParams) error
-
-	// (POST /auth/register)
-	Register(ctx *echo.Context) error
+	// (GET /internal/auth/session)
+	CheckSession(ctx *echo.Context, params CheckSessionParams) error
 
 	// (GET /users/me)
 	Me(ctx *echo.Context, params MeParams) error
@@ -106,37 +77,6 @@ type ServerInterface interface {
 // ServerInterfaceWrapper converts echo contexts to parameters.
 type ServerInterfaceWrapper struct {
 	Handler ServerInterface
-}
-
-// ChangePassword converts echo context to params.
-func (w *ServerInterfaceWrapper) ChangePassword(ctx *echo.Context) error {
-	var err error
-
-	// Parameter object where we will unmarshal all parameters from the context
-	var params ChangePasswordParams
-
-	headers := ctx.Request().Header
-	// ------------- Required header parameter "Authorization" -------------
-	if valueList, found := headers[http.CanonicalHeaderKey("Authorization")]; found {
-		var Authorization string
-		n := len(valueList)
-		if n != 1 {
-			return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Expected one value for Authorization, got %d", n))
-		}
-
-		err = runtime.BindStyledParameterWithOptions("simple", "Authorization", valueList[0], &Authorization, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
-		if err != nil {
-			return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter Authorization: %s", err))
-		}
-
-		params.Authorization = Authorization
-	} else {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Header parameter Authorization is required, but not found"))
-	}
-
-	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.ChangePassword(ctx, params)
-	return err
 }
 
 // Login converts echo context to params.
@@ -155,14 +95,14 @@ func (w *ServerInterfaceWrapper) Logout(ctx *echo.Context) error {
 	// Parameter object where we will unmarshal all parameters from the context
 	var params LogoutParams
 
-	if cookie, err := ctx.Cookie("refresh_token"); err == nil {
+	if cookie, err := ctx.Cookie("session"); err == nil {
 
 		var value string
-		err = runtime.BindStyledParameterWithOptions("simple", "refresh_token", cookie.Value, &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationCookie, Explode: true, Required: false, Type: "string", Format: ""})
+		err = runtime.BindStyledParameterWithOptions("simple", "session", cookie.Value, &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationCookie, Explode: true, Required: false, Type: "string", Format: ""})
 		if err != nil {
-			return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter refresh_token: %s", err))
+			return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter session: %s", err))
 		}
-		params.RefreshToken = &value
+		params.Session = &value
 
 	}
 
@@ -171,35 +111,26 @@ func (w *ServerInterfaceWrapper) Logout(ctx *echo.Context) error {
 	return err
 }
 
-// Refresh converts echo context to params.
-func (w *ServerInterfaceWrapper) Refresh(ctx *echo.Context) error {
+// CheckSession converts echo context to params.
+func (w *ServerInterfaceWrapper) CheckSession(ctx *echo.Context) error {
 	var err error
 
 	// Parameter object where we will unmarshal all parameters from the context
-	var params RefreshParams
+	var params CheckSessionParams
 
-	if cookie, err := ctx.Cookie("refresh_token"); err == nil {
+	if cookie, err := ctx.Cookie("session"); err == nil {
 
 		var value string
-		err = runtime.BindStyledParameterWithOptions("simple", "refresh_token", cookie.Value, &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationCookie, Explode: true, Required: false, Type: "string", Format: ""})
+		err = runtime.BindStyledParameterWithOptions("simple", "session", cookie.Value, &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationCookie, Explode: true, Required: false, Type: "string", Format: ""})
 		if err != nil {
-			return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter refresh_token: %s", err))
+			return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter session: %s", err))
 		}
-		params.RefreshToken = &value
+		params.Session = &value
 
 	}
 
 	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.Refresh(ctx, params)
-	return err
-}
-
-// Register converts echo context to params.
-func (w *ServerInterfaceWrapper) Register(ctx *echo.Context) error {
-	var err error
-
-	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.Register(ctx)
+	err = w.Handler.CheckSession(ctx, params)
 	return err
 }
 
@@ -210,23 +141,15 @@ func (w *ServerInterfaceWrapper) Me(ctx *echo.Context) error {
 	// Parameter object where we will unmarshal all parameters from the context
 	var params MeParams
 
-	headers := ctx.Request().Header
-	// ------------- Required header parameter "Authorization" -------------
-	if valueList, found := headers[http.CanonicalHeaderKey("Authorization")]; found {
-		var Authorization string
-		n := len(valueList)
-		if n != 1 {
-			return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Expected one value for Authorization, got %d", n))
-		}
+	if cookie, err := ctx.Cookie("session"); err == nil {
 
-		err = runtime.BindStyledParameterWithOptions("simple", "Authorization", valueList[0], &Authorization, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		var value string
+		err = runtime.BindStyledParameterWithOptions("simple", "session", cookie.Value, &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationCookie, Explode: true, Required: false, Type: "string", Format: ""})
 		if err != nil {
-			return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter Authorization: %s", err))
+			return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter session: %s", err))
 		}
+		params.Session = &value
 
-		params.Authorization = Authorization
-	} else {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Header parameter Authorization is required, but not found"))
 	}
 
 	// Invoke the callback with all the unmarshaled arguments
@@ -281,55 +204,11 @@ func RegisterHandlersWithOptions(router EchoRouter, si ServerInterface, options 
 		Handler: si,
 	}
 
-	router.POST(options.BaseURL+"/auth/register", wrapper.Register, options.OperationMiddlewares["Register"]...)
 	router.POST(options.BaseURL+"/auth/login", wrapper.Login, options.OperationMiddlewares["Login"]...)
-	router.POST(options.BaseURL+"/auth/refresh", wrapper.Refresh, options.OperationMiddlewares["Refresh"]...)
 	router.POST(options.BaseURL+"/auth/logout", wrapper.Logout, options.OperationMiddlewares["Logout"]...)
-	router.POST(options.BaseURL+"/auth/change-password", wrapper.ChangePassword, options.OperationMiddlewares["ChangePassword"]...)
 	router.GET(options.BaseURL+"/users/me", wrapper.Me, options.OperationMiddlewares["Me"]...)
+	router.GET(options.BaseURL+"/internal/auth/session", wrapper.CheckSession, options.OperationMiddlewares["CheckSession"]...)
 
-}
-
-type ChangePasswordRequestObject struct {
-	Params ChangePasswordParams
-	Body   *ChangePasswordJSONRequestBody
-}
-
-type ChangePasswordResponseObject interface {
-	VisitChangePasswordResponse(w http.ResponseWriter) error
-}
-
-type ChangePassword204ResponseHeaders struct {
-	SetCookie *string
-}
-
-type ChangePassword204Response struct {
-	Headers ChangePassword204ResponseHeaders
-}
-
-func (response ChangePassword204Response) VisitChangePasswordResponse(w http.ResponseWriter) error {
-	if response.Headers.SetCookie != nil {
-		w.Header().Set("Set-Cookie", fmt.Sprint(*response.Headers.SetCookie))
-	}
-	w.WriteHeader(204)
-	return nil
-}
-
-type ChangePassworddefaultJSONResponse struct {
-	Body       Error
-	StatusCode int
-}
-
-func (response ChangePassworddefaultJSONResponse) VisitChangePasswordResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(response.StatusCode)
-	_, err := buf.WriteTo(w)
-	return err
 }
 
 type LoginRequestObject struct {
@@ -340,28 +219,20 @@ type LoginResponseObject interface {
 	VisitLoginResponse(w http.ResponseWriter) error
 }
 
-type Login200ResponseHeaders struct {
+type Login204ResponseHeaders struct {
 	SetCookie *string
 }
 
-type Login200JSONResponse struct {
-	Body    Pair
-	Headers Login200ResponseHeaders
+type Login204Response struct {
+	Headers Login204ResponseHeaders
 }
 
-func (response Login200JSONResponse) VisitLoginResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
+func (response Login204Response) VisitLoginResponse(w http.ResponseWriter) error {
 	if response.Headers.SetCookie != nil {
 		w.Header().Set("Set-Cookie", fmt.Sprint(*response.Headers.SetCookie))
 	}
-	w.WriteHeader(200)
-	_, err := buf.WriteTo(w)
-	return err
+	w.WriteHeader(204)
+	return nil
 }
 
 type LogindefaultJSONResponse struct {
@@ -422,83 +293,48 @@ func (response LogoutdefaultJSONResponse) VisitLogoutResponse(w http.ResponseWri
 	return err
 }
 
-type RefreshRequestObject struct {
-	Params RefreshParams
+type CheckSessionRequestObject struct {
+	Params CheckSessionParams
 }
 
-type RefreshResponseObject interface {
-	VisitRefreshResponse(w http.ResponseWriter) error
+type CheckSessionResponseObject interface {
+	VisitCheckSessionResponse(w http.ResponseWriter) error
 }
 
-type Refresh200ResponseHeaders struct {
-	SetCookie *string
+type CheckSession204ResponseHeaders struct {
+	XUserID string
 }
 
-type Refresh200JSONResponse struct {
-	Body    Pair
-	Headers Refresh200ResponseHeaders
+type CheckSession204Response struct {
+	Headers CheckSession204ResponseHeaders
 }
 
-func (response Refresh200JSONResponse) VisitRefreshResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	if response.Headers.SetCookie != nil {
-		w.Header().Set("Set-Cookie", fmt.Sprint(*response.Headers.SetCookie))
-	}
-	w.WriteHeader(200)
-	_, err := buf.WriteTo(w)
-	return err
+func (response CheckSession204Response) VisitCheckSessionResponse(w http.ResponseWriter) error {
+	w.Header().Set("X-UserId", fmt.Sprint(response.Headers.XUserID))
+	w.WriteHeader(204)
+	return nil
 }
 
-type RefreshdefaultJSONResponse struct {
-	Body       Error
-	StatusCode int
-}
+type CheckSession401JSONResponse Error
 
-func (response RefreshdefaultJSONResponse) VisitRefreshResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(response.StatusCode)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type RegisterRequestObject struct {
-	Body *RegisterJSONRequestBody
-}
-
-type RegisterResponseObject interface {
-	VisitRegisterResponse(w http.ResponseWriter) error
-}
-
-type Register201JSONResponse User
-
-func (response Register201JSONResponse) VisitRegisterResponse(w http.ResponseWriter) error {
+func (response CheckSession401JSONResponse) VisitCheckSessionResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
 		return err
 	}
 	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(201)
+	w.WriteHeader(401)
 	_, err := buf.WriteTo(w)
 	return err
 }
 
-type RegisterdefaultJSONResponse struct {
+type CheckSessiondefaultJSONResponse struct {
 	Body       Error
 	StatusCode int
 }
 
-func (response RegisterdefaultJSONResponse) VisitRegisterResponse(w http.ResponseWriter) error {
+func (response CheckSessiondefaultJSONResponse) VisitCheckSessionResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -552,20 +388,14 @@ func (response MedefaultJSONResponse) VisitMeResponse(w http.ResponseWriter) err
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 
-	// (POST /auth/change-password)
-	ChangePassword(ctx context.Context, request ChangePasswordRequestObject) (ChangePasswordResponseObject, error)
-
 	// (POST /auth/login)
 	Login(ctx context.Context, request LoginRequestObject) (LoginResponseObject, error)
 
 	// (POST /auth/logout)
 	Logout(ctx context.Context, request LogoutRequestObject) (LogoutResponseObject, error)
 
-	// (POST /auth/refresh)
-	Refresh(ctx context.Context, request RefreshRequestObject) (RefreshResponseObject, error)
-
-	// (POST /auth/register)
-	Register(ctx context.Context, request RegisterRequestObject) (RegisterResponseObject, error)
+	// (GET /internal/auth/session)
+	CheckSession(ctx context.Context, request CheckSessionRequestObject) (CheckSessionResponseObject, error)
 
 	// (GET /users/me)
 	Me(ctx context.Context, request MeRequestObject) (MeResponseObject, error)
@@ -581,47 +411,6 @@ func NewStrictHandler(ssi StrictServerInterface, middlewares []StrictMiddlewareF
 type strictHandler struct {
 	ssi         StrictServerInterface
 	middlewares []StrictMiddlewareFunc
-}
-
-// ChangePassword operation middleware
-func (sh *strictHandler) ChangePassword(ctx *echo.Context, params ChangePasswordParams) error {
-	var request ChangePasswordRequestObject
-
-	request.Params = params
-
-	var body ChangePasswordJSONRequestBody
-	var err error
-	if _, ok := ctx.Echo().Binder.(*echo.DefaultBinder); ok {
-		// Bind only the request body, so that path and query parameters
-		// are not also bound into the body struct.
-		err = echo.BindBody(ctx, &body)
-	} else {
-		// A custom binder is installed on the Echo instance; defer to it
-		// entirely, since echo.Binder does not expose body-only binding.
-		err = ctx.Bind(&body)
-	}
-	if err != nil {
-		return err
-	}
-	request.Body = &body
-
-	handler := func(ctx *echo.Context, request interface{}) (interface{}, error) {
-		return sh.ssi.ChangePassword(ctx.Request().Context(), request.(ChangePasswordRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "ChangePassword")
-	}
-
-	response, err := handler(ctx, request)
-
-	if err != nil {
-		return err
-	} else if validResponse, ok := response.(ChangePasswordResponseObject); ok {
-		return validResponse.VisitChangePasswordResponse(ctx.Response())
-	} else if response != nil {
-		return fmt.Errorf("unexpected response type: %T", response)
-	}
-	return nil
 }
 
 // Login operation middleware
@@ -688,64 +477,25 @@ func (sh *strictHandler) Logout(ctx *echo.Context, params LogoutParams) error {
 	return nil
 }
 
-// Refresh operation middleware
-func (sh *strictHandler) Refresh(ctx *echo.Context, params RefreshParams) error {
-	var request RefreshRequestObject
+// CheckSession operation middleware
+func (sh *strictHandler) CheckSession(ctx *echo.Context, params CheckSessionParams) error {
+	var request CheckSessionRequestObject
 
 	request.Params = params
 
 	handler := func(ctx *echo.Context, request interface{}) (interface{}, error) {
-		return sh.ssi.Refresh(ctx.Request().Context(), request.(RefreshRequestObject))
+		return sh.ssi.CheckSession(ctx.Request().Context(), request.(CheckSessionRequestObject))
 	}
 	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "Refresh")
+		handler = middleware(handler, "CheckSession")
 	}
 
 	response, err := handler(ctx, request)
 
 	if err != nil {
 		return err
-	} else if validResponse, ok := response.(RefreshResponseObject); ok {
-		return validResponse.VisitRefreshResponse(ctx.Response())
-	} else if response != nil {
-		return fmt.Errorf("unexpected response type: %T", response)
-	}
-	return nil
-}
-
-// Register operation middleware
-func (sh *strictHandler) Register(ctx *echo.Context) error {
-	var request RegisterRequestObject
-
-	var body RegisterJSONRequestBody
-	var err error
-	if _, ok := ctx.Echo().Binder.(*echo.DefaultBinder); ok {
-		// Bind only the request body, so that path and query parameters
-		// are not also bound into the body struct.
-		err = echo.BindBody(ctx, &body)
-	} else {
-		// A custom binder is installed on the Echo instance; defer to it
-		// entirely, since echo.Binder does not expose body-only binding.
-		err = ctx.Bind(&body)
-	}
-	if err != nil {
-		return err
-	}
-	request.Body = &body
-
-	handler := func(ctx *echo.Context, request interface{}) (interface{}, error) {
-		return sh.ssi.Register(ctx.Request().Context(), request.(RegisterRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "Register")
-	}
-
-	response, err := handler(ctx, request)
-
-	if err != nil {
-		return err
-	} else if validResponse, ok := response.(RegisterResponseObject); ok {
-		return validResponse.VisitRegisterResponse(ctx.Response())
+	} else if validResponse, ok := response.(CheckSessionResponseObject); ok {
+		return validResponse.VisitCheckSessionResponse(ctx.Response())
 	} else if response != nil {
 		return fmt.Errorf("unexpected response type: %T", response)
 	}
@@ -782,17 +532,16 @@ func (sh *strictHandler) Me(ctx *echo.Context, params MeParams) error {
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"7FZRb9NADP4ryPCYNR3jKW8w8YAE0sTE0zRVR85tbkvuDtthGlX+O7pL2qbdrRvSCgPx1Et8tj9/n+1m",
-	"CaVrvLNohaFYApcVNioeTwk1WjGqjo9KayPGWVWfkfNIYpChmKuaMQM/erUEbJSpw0FuPUIBLGTsAroM",
-	"vGK+caQTxi4Dwm+tIdRQXAwxRh6X2crDfb3CUkK490SOQqzt/KXTmEyPq/v7c0f/1e1U3jNlEmlVWSLz",
-	"TNw12mT6aJn1rx/CsBVsyzUNqGfptFJ2gb8oV9kSoZXZHnEysHgze7x6d0LuBEjV8IUxpSWhEtQzJeFp",
-	"7qgJJ9BK8EhMg7CONJL53v4zEXtjrGnaBorjtbOxggukO4UYDat42RjL3QKCp7FzF/MaqYMtlMQvVCtV",
-	"GKRSBUEgg+9IHE4FHE+mk2kA5jxa5Q0UcDKZTk5i40sVGciDf15GZY/GEnjHkZRAVwz9QUMBfQucbYj3",
-	"ilSDgsRQXCzBhLwVKo0UVFFNAPq2lcqR+bFCuKFAqMVsWAsp3S/7y8jyzunbfvqsoI3IlPf1UHZ+xc5u",
-	"Nkw4vSKcQwEv880Kynsr5zsN3XXdLqj4gr2z3DfK6+mb8KORSzJeen7P2zhGkA0Vx5vnKEenzl0b3Maz",
-	"W1rIqXGu2lqerK5+Yw2hx0jXhi4bFK/dwtj7df4YzYdhf7z6H0X99AmFN0l+/nIlXSt7pQz29KiWfX3r",
-	"USWcE3K1/md4YDT/5QkZqLif2M/DhcMz+38A9gu1MCxI+5QabjyThXb8ZKnjZ80ePf+YMi0jcd7Ezllg",
-	"QpNP+Hu+Hg40SM+T+K77OQA=",
+	"1FVNb9swDP0rAbejG7trTz6u2KHACgwINgwoikGzGIetLWki3aEI/N8HyvlwVjfboV2xUyhR/HjvkfEa",
+	"Kt8G79AJQ7kGrlbYmmReRLTohEyTjsZaEvLONJ+iDxiFkKFcmoYxgzC6WgO2hho15CEglMASydXQZxAM",
+	"808f7YSzzyDij44iWiivNzlGETfZNsJ/v8VKNN2HGH3UXIf1K29xsjxu3x+vneK3r6fqfmacKhvRCNpv",
+	"RvS09LFVC6wRPBFqEXaZRh09SRUlklpy1HYtlKe7YHKCNcZHXZOFbEfbqJfHADSS3NKnuiSN+hQSz0wn",
+	"K9W8Mio1ZHCPkdUq4XRezAttzAd0JhCUcDYv5mdJI1klBnKNzxtfk9Nj8JyoUJJSwksLJXxM7qF3ZHnv",
+	"7cMgmhN06b0Jodm0kN+yd/vBVOttxCWU8CbfT24+eDkfz2x/SJDEDtMFB+94UOxdca4/FrmKFGQAukBW",
+	"yLMNhZDBCo3FmCIWKCcX3t8RHjb1+0BpbYtL0zXybOCGad+kHne8c/TZXgLfyVEN1K/SRdOiJHTXa1Dd",
+	"oBrwZeBMm0ANhEB2BO/NXzHbVRUy/5eMRqyJJa293ukSRmeawbllqFxDjRN0X6ywulvsaPynpH8xDdnZ",
+	"Pt2I+q8nuvWX6Y/mcFGyPwhxXpy+vAhXxEyunvk4I3d/AOPVZqFjjJy3+KTUV/iiAhfPhjd9wybgbpf0",
+	"dSju+18DAA==",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

@@ -36,7 +36,9 @@ migrate:
 
 .PHONY: generate-api
 generate-api:
+	@mkdir -p internal/generated/api/public
 	go tool oapi-codegen -config api/server/auth/oapi-codegen.yaml api/server/auth/openapi.yaml
+	go tool oapi-codegen -config api/server/auth/oapi-codegen-public.yaml api/server/auth/openapi.yaml
 
 .PHONY: docs docs-build docs-install
 PYTHON ?= python
@@ -49,3 +51,7 @@ docs:
 
 docs-build:
 	$(PYTHON) -m mkdocs build --strict
+
+.PHONY: test-e2e
+test-e2e:
+	go test -tags=e2e -count=1 ./tests/e2e

@@ -1,6 +1,6 @@
 # Users Service
 
-HTTP API для регистрации, входа по email и паролю и управления сессиями. Сервис написан на Go и хранит пользователей в PostgreSQL.
+HTTP API для регистрации, входа по email и паролю и управления сессиями. Сервис написан на Go и хранит пользователей в PostgreSQL, а сессии — в Redis.
 
 [Локальный запуск и настройки](docs/setup.md) · [API](docs/api/index.md) · [Схема базы](docs/architecture.md)
 
@@ -14,10 +14,10 @@ HTTP API для регистрации, входа по email и паролю и
 ```dotenv
 DATABASE_URL=postgres://users:users@localhost:5434/users?sslmode=disable
 PUBLIC_ORIGIN=http://localhost:8081
-JWT_SECRET=local-development-jwt-secret-32-bytes
+REDIS_URL=redis://localhost:6381/0
 ```
 
-Затем запустите PostgreSQL, примените миграции и запустите API:
+Запустите PostgreSQL и Redis, примените миграции и запустите API.
 
 ```sh
 docker compose up -d --wait
@@ -29,14 +29,13 @@ API доступен на `http://localhost:8081`. Compose запускает Po
 `5434`, база и пользователь — `users`, пароль — `users`. Мигратор и сервис
 автоматически читают `.env` из текущей папки. Приоритет настроек от высшего
 к низшему: окружение процесса, `.env.override`, `.env`.
-Пример `JWT_SECRET` предназначен только для локальной разработки.
 
-API останавливается по Ctrl+C. Для остановки базы выполните
+API останавливается по Ctrl+C. Для остановки PostgreSQL и Redis выполните
 `docker compose down`; данные сохранятся в Docker-томе.
 
 ## Проверки
 
-Из корня репозитория выполните `go build ./cmd/...` для сборки и `make lint` для проверки кода. После изменения OpenAPI выполните `make generate-api`.
+Из корня репозитория выполните `go build ./cmd/...` для сборки и `make lint` для проверки кода. После изменения OpenAPI выполните `make generate-api`. Команда `make test-e2e` собирает Docker-образ и запускает миграции, API, PostgreSQL и Redis в отдельных контейнерах.
 
 ## Документация
 

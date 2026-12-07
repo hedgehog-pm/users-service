@@ -10,12 +10,19 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/alexedwards/scs/goredisstore"
+	"github.com/alexedwards/scs/v2"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
 
 	"github.com/hedgehog-pm/users-service/internal/api"
 	"github.com/hedgehog-pm/users-service/internal/config"
-	"github.com/hedgehog-pm/users-service/internal/repository/user"
-	"github.com/hedgehog-pm/users-service/internal/usecase"
+	"github.com/hedgehog-pm/users-service/internal/password"
+	userrepo "github.com/hedgehog-pm/users-service/internal/repository/user"
+	sessionstore "github.com/hedgehog-pm/users-service/internal/storage/session"
+	"github.com/hedgehog-pm/users-service/internal/usecase/login"
+	"github.com/hedgehog-pm/users-service/internal/usecase/session"
+	"github.com/hedgehog-pm/users-service/internal/usecase/user"
 )
 
 func main() {
@@ -47,25 +54,60 @@ func run() error {
 		return err
 	}
 
-	tokens, err := usecase.NewTokens([]byte(config.JWTSecret), config.Issuer, config.Audience, config.AccessTTL)
+	redisOptions, err := redis.ParseURL(config.RedisURL)
+	if err != nil {
+		return errors.New("invalid REDIS_URL")
+	}
+
+	redisOptions.ContextTimeoutEnabled = true
+
+	redisClient := redis.NewClient(redisOptions)
+	defer func() {
+		if err := redisClient.Close(); err != nil {
+			slog.WarnContext(ctx, "close redis client failed")
+		}
+	}()
+
+	if err := redisClient.Ping(startup).Err(); err != nil {
+		return err
+	}
+
+	users := userrepo.NewPostgres(pool)
+	passwords := password.Hasher{}
+
+	sessionManager := scs.New()
+	sessionManager.Store = goredisstore.New(redisClient)
+	sessionManager.Lifetime = time.Duration(config.SessionTTLSeconds) * time.Second
+	sessionManager.HashTokenInStore = true
+
+	sessionStorage := sessionstore.NewSCS(sessionManager)
+	sessions := session.New(sessionStorage)
+
+	handler, err := api.New(
+		login.New(users, passwords, sessionStorage),
+		user.New(users, passwords, sessions),
+		sessions,
+		sessionManager,
+		config.Origin,
+	)
 	if err != nil {
 		return err
 	}
 
-	store := user.NewPostgres(pool)
-
-	auth, err := usecase.NewAuth(store, store, tokens, config.RefreshTTL)
-	if err != nil {
-		return err
+	server := &http.Server{
+		Addr:              config.Address,
+		Handler:           handler,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      15 * time.Second,
+		IdleTimeout:       60 * time.Second,
+		MaxHeaderBytes:    16384,
 	}
 
-	handler, err := api.New(auth, tokens, config.Origin)
-	if err != nil {
-		return err
-	}
+	return serve(ctx, server)
+}
 
-	server := &http.Server{Addr: config.Address, Handler: handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16384}
-
+func serve(ctx context.Context, server *http.Server) error {
 	result := make(chan error, 1)
 	go func() { result <- server.ListenAndServe() }()
 
@@ -75,7 +117,7 @@ func run() error {
 	case <-ctx.Done():
 	}
 
-	shutdown, cancelShutdown := context.WithTimeout(context.Background(), 15*time.Second)
+	shutdown, cancelShutdown := context.WithTimeout(context.WithoutCancel(ctx), 15*time.Second)
 	defer cancelShutdown()
 
 	if err := server.Shutdown(shutdown); err != nil {

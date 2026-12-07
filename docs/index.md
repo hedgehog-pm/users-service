@@ -1,7 +1,7 @@
 # Users Service
 
-Сервис Hedgehog PM регистрирует пользователей, проверяет пароль и выдаёт токены для доступа к API.
+Сервис Hedgehog PM регистрирует пользователей, проверяет пароль и выдаёт cookie с идентификатором сессии.
 
-- [Запуск и настройки](setup.md) — локальные PostgreSQL и HTTP API.
-- [HTTP API](api/index.md) — Swagger, авторизация запросов и правила работы с cookie.
+- [Запуск и настройки](setup.md) — локальные PostgreSQL, Redis и HTTP API.
+- [HTTP API](api/index.md) — контракт OpenAPI и правила работы с cookie.
 - [Хранение данных](architecture.md) — пользователь, пароль и сессии.

@@ -6,127 +6,152 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
+	"github.com/alexedwards/scs/v2"
 	"github.com/labstack/echo/v5"
+	"github.com/labstack/echo/v5/middleware"
 	echomiddleware "github.com/oapi-codegen/echo-v5-middleware"
-	"github.com/samber/lo"
 
+	apimiddleware "github.com/hedgehog-pm/users-service/internal/api/middleware"
 	"github.com/hedgehog-pm/users-service/internal/domain"
 	generated "github.com/hedgehog-pm/users-service/internal/generated/api"
-	"github.com/hedgehog-pm/users-service/internal/usecase"
+	publicapi "github.com/hedgehog-pm/users-service/internal/generated/api/public"
+	"github.com/hedgehog-pm/users-service/internal/usecase/login"
+	"github.com/hedgehog-pm/users-service/internal/usecase/session"
+	"github.com/hedgehog-pm/users-service/internal/usecase/user"
 )
 
-const cookieName = "refresh_token"
-
 type API struct {
-	auth   *usecase.Auth
-	tokens *usecase.Tokens
-	origin string
+	login    *login.Usecase
+	users    *user.Usecase
+	sessions *session.Usecase
 }
 
-func New(auth *usecase.Auth, tokens *usecase.Tokens, origin string) (http.Handler, error) {
-	spec, err := generated.GetSpec()
+func New(
+	login *login.Usecase,
+	users *user.Usecase,
+	sessions *session.Usecase,
+	sessionManager *scs.SessionManager,
+	origin string,
+) (http.Handler, error) {
+	sessionSpec, err := generated.GetSpec()
 	if err != nil {
 		return nil, err
 	}
 
-	api := &API{auth: auth, tokens: tokens, origin: origin}
+	publicSpec, err := publicapi.GetSpec()
+	if err != nil {
+		return nil, err
+	}
+
+	crossOrigin := http.NewCrossOriginProtection()
+	if err := crossOrigin.AddTrustedOrigin(origin); err != nil {
+		return nil, err
+	}
+
+	crossOrigin.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, r, http.StatusForbidden, generated.Error{
+			Code:  "forbidden",
+			Error: "cross-origin request",
+		})
+	}))
+
+	sessionManager.Cookie.Secure = strings.HasPrefix(origin, "https://")
+	sessionManager.Cookie.SameSite = http.SameSiteStrictMode
+	sessionManager.ErrorFunc = func(w http.ResponseWriter, r *http.Request, _ error) {
+		slog.ErrorContext(r.Context(), "session storage operation failed")
+		writeJSON(w, r, http.StatusInternalServerError, generated.Error{
+			Code:  "internal_error",
+			Error: "internal error",
+		})
+	}
+
+	api := &API{
+		login:    login,
+		users:    users,
+		sessions: sessions,
+	}
 	server := echo.New()
 	server.HTTPErrorHandler = HTTPErrorHandler
-	generated.RegisterHandlers(server.Group("", echomiddleware.OapiRequestValidator(spec)), generated.NewStrictHandler(api, nil))
 
-	return api.protect(server), nil
+	server.Use(
+		apimiddleware.NoStore(),
+		middleware.SecureWithConfig(middleware.SecureConfig{ContentTypeNosniff: "nosniff"}),
+		echo.WrapMiddleware(crossOrigin.Handler),
+		middleware.BodyLimit(8*1024),
+		middleware.ContextTimeout(10*time.Second),
+	)
+
+	publicRoutes := server.Group("", echomiddleware.OapiRequestValidator(publicSpec))
+	publicapi.RegisterHandlers(publicRoutes, publicapi.NewStrictHandler(api, nil))
+
+	sessionRoutes := server.Group(
+		"",
+		echomiddleware.OapiRequestValidator(sessionSpec),
+		echo.WrapMiddleware(sessionManager.LoadAndSave),
+	)
+	generated.RegisterHandlers(sessionRoutes, generated.NewStrictHandler(api, nil))
+
+	return server, nil
 }
 
-func (a *API) Register(ctx context.Context, r generated.RegisterRequestObject) (generated.RegisterResponseObject, error) {
-	user, err := a.auth.Register(ctx, r.Body.Email, r.Body.Password)
+func (a *API) Register(ctx context.Context, r publicapi.RegisterRequestObject) (publicapi.RegisterResponseObject, error) {
+	user, err := a.users.Register(ctx, r.Body.Email, r.Body.Password)
 	if err != nil {
 		return nil, err
 	}
 
-	return generated.Register201JSONResponse{ID: user.ID, Email: user.Email, CreatedAt: user.CreatedAt}, nil
+	return publicapi.Register201JSONResponse{
+		ID:        user.ID,
+		Email:     user.Email,
+		CreatedAt: user.CreatedAt,
+	}, nil
 }
 
 func (a *API) Login(ctx context.Context, r generated.LoginRequestObject) (generated.LoginResponseObject, error) {
-	pair, err := a.auth.Login(ctx, r.Body.Email, r.Body.Password)
+	if err := a.login.Do(ctx, r.Body.Email, r.Body.Password); err != nil {
+		return nil, err
+	}
+
+	return generated.Login204Response{}, nil
+}
+
+func (a *API) Logout(ctx context.Context, _ generated.LogoutRequestObject) (generated.LogoutResponseObject, error) {
+	if err := a.sessions.Revoke(ctx); err != nil {
+		return nil, err
+	}
+
+	return generated.Logout204Response{}, nil
+}
+
+func (a *API) Me(ctx context.Context, _ generated.MeRequestObject) (generated.MeResponseObject, error) {
+	user, err := a.users.Me(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	cookie := a.refreshHeader(pair.RefreshToken, pair.ExpiresAt)
-
-	return generated.Login200JSONResponse{Body: generated.Pair{AccessToken: pair.AccessToken, TokenType: pair.TokenType}, Headers: generated.Login200ResponseHeaders{SetCookie: &cookie}}, nil
+	return generated.Me200JSONResponse{
+		ID:        user.ID,
+		Email:     user.Email,
+		CreatedAt: user.CreatedAt,
+	}, nil
 }
 
-func (a *API) Refresh(ctx context.Context, r generated.RefreshRequestObject) (generated.RefreshResponseObject, error) {
-	pair, err := a.auth.Refresh(ctx, lo.FromPtr(r.Params.RefreshToken))
+func (a *API) CheckSession(
+	ctx context.Context,
+	_ generated.CheckSessionRequestObject,
+) (generated.CheckSessionResponseObject, error) {
+	userID, err := a.sessions.Check(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	cookie := a.refreshHeader(pair.RefreshToken, pair.ExpiresAt)
-
-	return generated.Refresh200JSONResponse{Body: generated.Pair{AccessToken: pair.AccessToken, TokenType: pair.TokenType}, Headers: generated.Refresh200ResponseHeaders{SetCookie: &cookie}}, nil
-}
-
-func (a *API) Logout(ctx context.Context, r generated.LogoutRequestObject) (generated.LogoutResponseObject, error) {
-	if err := a.auth.Logout(ctx, lo.FromPtr(r.Params.RefreshToken)); err != nil {
-		return nil, err
-	}
-
-	cookie := a.refreshHeader("", time.Unix(1, 0))
-
-	return generated.Logout204Response{Headers: generated.Logout204ResponseHeaders{SetCookie: &cookie}}, nil
-}
-
-func (a *API) identity(header string) (int, error) {
-	if !strings.HasPrefix(header, "Bearer ") {
-		return 0, domain.ErrCredentials
-	}
-
-	return a.tokens.Verify(strings.TrimPrefix(header, "Bearer "))
-}
-
-func (a *API) Me(ctx context.Context, r generated.MeRequestObject) (generated.MeResponseObject, error) {
-	id, err := a.identity(r.Params.Authorization)
-	if err != nil {
-		return nil, err
-	}
-
-	user, err := a.auth.Me(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-
-	return generated.Me200JSONResponse{ID: user.ID, Email: user.Email, CreatedAt: user.CreatedAt}, nil
-}
-
-func (a *API) ChangePassword(ctx context.Context, r generated.ChangePasswordRequestObject) (generated.ChangePasswordResponseObject, error) {
-	id, err := a.identity(r.Params.Authorization)
-	if err != nil {
-		return nil, err
-	}
-
-	if err := a.auth.ChangePassword(ctx, id, r.Body.CurrentPassword, r.Body.NewPassword); err != nil {
-		return nil, err
-	}
-
-	cookie := a.refreshHeader("", time.Unix(1, 0))
-
-	return generated.ChangePassword204Response{Headers: generated.ChangePassword204ResponseHeaders{SetCookie: &cookie}}, nil
-}
-
-func (a *API) refreshHeader(value string, expires time.Time) string {
-	age := -1
-	if value != "" {
-		age = max(1, int(time.Until(expires).Seconds()))
-	}
-
-	cookie := http.Cookie{Name: cookieName, Value: value, Path: "/", HttpOnly: true, Secure: strings.HasPrefix(a.origin, "https://"), SameSite: http.SameSiteStrictMode, Expires: expires, MaxAge: age}
-
-	return cookie.String()
+	return generated.CheckSession204Response{
+		Headers: generated.CheckSession204ResponseHeaders{XUserID: strconv.Itoa(userID)},
+	}, nil
 }
 
 func HTTPErrorHandler(ctx *echo.Context, err error) {
@@ -164,11 +189,11 @@ func HTTPErrorHandler(ctx *echo.Context, err error) {
 	}
 }
 
-func writeJSON(w http.ResponseWriter, status int, value any) {
+func writeJSON(w http.ResponseWriter, r *http.Request, status int, value generated.Error) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 
 	if err := json.NewEncoder(w).Encode(value); err != nil {
-		slog.Warn("response write failed")
+		slog.WarnContext(r.Context(), "response write failed")
 	}
 }

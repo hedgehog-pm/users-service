@@ -22,7 +22,7 @@ func MapError(ctx context.Context, err error) error {
 	if pgerr, ok := errors.AsType[*pgconn.PgError](err); ok && pgerr.Code == "23505" {
 		return domain.ErrConflict
 	}
-	// Driver errors may include credential values in Detail; do not log their text.
+
 	slog.ErrorContext(ctx, "database operation failed")
 
 	return domain.ErrInternalServerError
