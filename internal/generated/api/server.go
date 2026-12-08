@@ -48,13 +48,13 @@ type LogoutParams struct {
 	Session *string `form:"session,omitempty" json:"session,omitempty"`
 }
 
-// CheckSessionParams defines parameters for CheckSession.
-type CheckSessionParams struct {
+// MeParams defines parameters for Me.
+type MeParams struct {
 	Session *string `form:"session,omitempty" json:"session,omitempty"`
 }
 
-// MeParams defines parameters for Me.
-type MeParams struct {
+// CheckSessionParams defines parameters for CheckSession.
+type CheckSessionParams struct {
 	Session *string `form:"session,omitempty" json:"session,omitempty"`
 }
 
@@ -64,17 +64,17 @@ type LoginJSONRequestBody = Credentials
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
 
-	// (POST /auth/login)
+	// (POST /api/1/auth/login)
 	Login(ctx *echo.Context) error
 
-	// (POST /auth/logout)
+	// (POST /api/1/auth/logout)
 	Logout(ctx *echo.Context, params LogoutParams) error
+
+	// (GET /api/1/users/me)
+	Me(ctx *echo.Context, params MeParams) error
 
 	// (GET /internal/auth/session)
 	CheckSession(ctx *echo.Context, params CheckSessionParams) error
-
-	// (GET /users/me)
-	Me(ctx *echo.Context, params MeParams) error
 }
 
 // ServerInterfaceWrapper converts echo contexts to parameters.
@@ -114,29 +114,6 @@ func (w *ServerInterfaceWrapper) Logout(ctx *echo.Context) error {
 	return err
 }
 
-// CheckSession converts echo context to params.
-func (w *ServerInterfaceWrapper) CheckSession(ctx *echo.Context) error {
-	var err error
-
-	// Parameter object where we will unmarshal all parameters from the context
-	var params CheckSessionParams
-
-	if cookie, err := ctx.Cookie("session"); err == nil {
-
-		var value string
-		err = runtime.BindStyledParameterWithOptions("simple", "session", cookie.Value, &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationCookie, Explode: true, Required: false, Type: "string", Format: ""})
-		if err != nil {
-			return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter session: %s", err))
-		}
-		params.Session = &value
-
-	}
-
-	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.CheckSession(ctx, params)
-	return err
-}
-
 // Me converts echo context to params.
 func (w *ServerInterfaceWrapper) Me(ctx *echo.Context) error {
 	var err error
@@ -157,6 +134,29 @@ func (w *ServerInterfaceWrapper) Me(ctx *echo.Context) error {
 
 	// Invoke the callback with all the unmarshaled arguments
 	err = w.Handler.Me(ctx, params)
+	return err
+}
+
+// CheckSession converts echo context to params.
+func (w *ServerInterfaceWrapper) CheckSession(ctx *echo.Context) error {
+	var err error
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CheckSessionParams
+
+	if cookie, err := ctx.Cookie("session"); err == nil {
+
+		var value string
+		err = runtime.BindStyledParameterWithOptions("simple", "session", cookie.Value, &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationCookie, Explode: true, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter session: %s", err))
+		}
+		params.Session = &value
+
+	}
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.CheckSession(ctx, params)
 	return err
 }
 
@@ -207,9 +207,9 @@ func RegisterHandlersWithOptions(router EchoRouter, si ServerInterface, options 
 		Handler: si,
 	}
 
-	router.POST(options.BaseURL+"/auth/login", wrapper.Login, options.OperationMiddlewares["Login"]...)
-	router.POST(options.BaseURL+"/auth/logout", wrapper.Logout, options.OperationMiddlewares["Logout"]...)
-	router.GET(options.BaseURL+"/users/me", wrapper.Me, options.OperationMiddlewares["Me"]...)
+	router.POST(options.BaseURL+"/api/1/auth/login", wrapper.Login, options.OperationMiddlewares["Login"]...)
+	router.POST(options.BaseURL+"/api/1/auth/logout", wrapper.Logout, options.OperationMiddlewares["Logout"]...)
+	router.GET(options.BaseURL+"/api/1/users/me", wrapper.Me, options.OperationMiddlewares["Me"]...)
 	router.GET(options.BaseURL+"/internal/auth/session", wrapper.CheckSession, options.OperationMiddlewares["CheckSession"]...)
 
 }
@@ -296,6 +296,45 @@ func (response LogoutdefaultJSONResponse) VisitLogoutResponse(w http.ResponseWri
 	return err
 }
 
+type MeRequestObject struct {
+	Params MeParams
+}
+
+type MeResponseObject interface {
+	VisitMeResponse(w http.ResponseWriter) error
+}
+
+type Me200JSONResponse User
+
+func (response Me200JSONResponse) VisitMeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MedefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response MedefaultJSONResponse) VisitMeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type CheckSessionRequestObject struct {
 	Params CheckSessionParams
 }
@@ -349,59 +388,20 @@ func (response CheckSessiondefaultJSONResponse) VisitCheckSessionResponse(w http
 	return err
 }
 
-type MeRequestObject struct {
-	Params MeParams
-}
-
-type MeResponseObject interface {
-	VisitMeResponse(w http.ResponseWriter) error
-}
-
-type Me200JSONResponse User
-
-func (response Me200JSONResponse) VisitMeResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(200)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type MedefaultJSONResponse struct {
-	Body       Error
-	StatusCode int
-}
-
-func (response MedefaultJSONResponse) VisitMeResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(response.StatusCode)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 
-	// (POST /auth/login)
+	// (POST /api/1/auth/login)
 	Login(ctx context.Context, request LoginRequestObject) (LoginResponseObject, error)
 
-	// (POST /auth/logout)
+	// (POST /api/1/auth/logout)
 	Logout(ctx context.Context, request LogoutRequestObject) (LogoutResponseObject, error)
+
+	// (GET /api/1/users/me)
+	Me(ctx context.Context, request MeRequestObject) (MeResponseObject, error)
 
 	// (GET /internal/auth/session)
 	CheckSession(ctx context.Context, request CheckSessionRequestObject) (CheckSessionResponseObject, error)
-
-	// (GET /users/me)
-	Me(ctx context.Context, request MeRequestObject) (MeResponseObject, error)
 }
 
 type StrictHandlerFunc func(ctx *echo.Context, request any) (any, error)
@@ -480,31 +480,6 @@ func (sh *strictHandler) Logout(ctx *echo.Context, params LogoutParams) error {
 	return nil
 }
 
-// CheckSession operation middleware
-func (sh *strictHandler) CheckSession(ctx *echo.Context, params CheckSessionParams) error {
-	var request CheckSessionRequestObject
-
-	request.Params = params
-
-	handler := func(ctx *echo.Context, request interface{}) (interface{}, error) {
-		return sh.ssi.CheckSession(ctx.Request().Context(), request.(CheckSessionRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "CheckSession")
-	}
-
-	response, err := handler(ctx, request)
-
-	if err != nil {
-		return err
-	} else if validResponse, ok := response.(CheckSessionResponseObject); ok {
-		return validResponse.VisitCheckSessionResponse(ctx.Response())
-	} else if response != nil {
-		return fmt.Errorf("unexpected response type: %T", response)
-	}
-	return nil
-}
-
 // Me operation middleware
 func (sh *strictHandler) Me(ctx *echo.Context, params MeParams) error {
 	var request MeRequestObject
@@ -530,23 +505,49 @@ func (sh *strictHandler) Me(ctx *echo.Context, params MeParams) error {
 	return nil
 }
 
+// CheckSession operation middleware
+func (sh *strictHandler) CheckSession(ctx *echo.Context, params CheckSessionParams) error {
+	var request CheckSessionRequestObject
+
+	request.Params = params
+
+	handler := func(ctx *echo.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.CheckSession(ctx.Request().Context(), request.(CheckSessionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CheckSession")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		return err
+	} else if validResponse, ok := response.(CheckSessionResponseObject); ok {
+		return validResponse.VisitCheckSessionResponse(ctx.Response())
+	} else if response != nil {
+		return fmt.Errorf("unexpected response type: %T", response)
+	}
+	return nil
+}
+
 // Base64 encoded, compressed with deflate, json marshaled OpenAPI spec.
 // Stored as a slice of fixed-width chunks rather than one concatenated
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
+	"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",
+	"+tcA",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

@@ -3,7 +3,7 @@ info:
   title: Аутентификация пользователей
   version: 1.0.0
 paths:
-  /auth/register:
+  /api/1/auth/register:
     post:
       operationId: Register
       tags: [public]
@@ -26,7 +26,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/Credentials'
-  /auth/login:
+  /api/1/auth/login:
     post:
       operationId: Login
       responses:
@@ -48,7 +48,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/Credentials'
-  /auth/logout:
+  /api/1/auth/logout:
     post:
       operationId: Logout
       responses:
@@ -69,7 +69,7 @@ paths:
         in: cookie
         schema:
           type: string
-  /users/me:
+  /api/1/users/me:
     get:
       operationId: Me
       responses:

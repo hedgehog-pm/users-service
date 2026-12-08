@@ -48,7 +48,7 @@ type RegisterJSONRequestBody = Credentials
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
 
-	// (POST /auth/register)
+	// (POST /api/1/auth/register)
 	Register(ctx *echo.Context) error
 }
 
@@ -113,7 +113,7 @@ func RegisterHandlersWithOptions(router EchoRouter, si ServerInterface, options 
 		Handler: si,
 	}
 
-	router.POST(options.BaseURL+"/auth/register", wrapper.Register, options.OperationMiddlewares["Register"]...)
+	router.POST(options.BaseURL+"/api/1/auth/register", wrapper.Register, options.OperationMiddlewares["Register"]...)
 
 }
 
@@ -159,7 +159,7 @@ func (response RegisterdefaultJSONResponse) VisitRegisterResponse(w http.Respons
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 
-	// (POST /auth/register)
+	// (POST /api/1/auth/register)
 	Register(ctx context.Context, request RegisterRequestObject) (RegisterResponseObject, error)
 }
 
@@ -219,17 +219,17 @@ func (sh *strictHandler) Register(ctx *echo.Context) error {
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"rFTBbttGEP0VYtojLUr2oQWPLVqgt6KoT4VRrMWRvAa5y+4uGxgCAVkJcomB5A/yC7Jj2nQiOb8w+0fB",
-	"LG1ZioQAAXzicmbfzsx7b3cCQ12UWqFyFtIJ2OEJFiIsfzWYoXJS5OFXZJl0UiuR/2l0icZJtJCORG4x",
-	"hnItNAEshMx5kaEdGlkyDFKg935KbeSn1NAHav25n/kpzf1raqmNaE7XnPLnEV3TPX2iG2poGdGlf+Nn",
-	"/iKiq4iW1NINLamhxdfnND2IwZ2VCClYZ6QaQx1DKax9oU323d18prmfchv+YrMff073dE2Nn9INzbvO",
-	"ltREtOA0NdREg33e1dKCrgLwnq6iQyWHOsOIz76leZhksYG/DHsZ/9M+/83pzs946sO/f9/7ecd0dQwG",
-	"/6ukwQzSfx5YXxv5aIXQx6c4dMzHb8Zow2RsKsat8XeLP3zc/+3aAf+4e1fdQ4u7yhoUDrN/heO/kTYF",
-	"ryATDvecLHCXoitzbWVkULmQShZVAelgBZbK4RjNVtcyg3hF21ov2wMwUqqRDnWlyzlH7/xLP2PR/Yxa",
-	"/4pa+tj5x79l/wTv0C2rzzpTE9S9gxj+R2M7Ew56/V6fe9clKlFKSOGg1+8dBBndSSApEZU7SXI9lgrS",
-	"SR0/BXTl1iMGx9K6B5615RyfawQ7/o8MUvjrcUfHA1r3i87OOgMohypARFnmchhAyanV6ulZ4NWPBkeQ",
-	"wg/J07uRdFmbrL8Y9SbZzlQYArbUynbq7/cHz1Y6+CvU3LzlECIjUeXu2Wp1d2hnsToGJ8aWzVVWx7kc",
-	"whHHEnagUSLvhLJoO/2DdpVFY5OC719d118GAA==",
+	"rFTBbuM2EP0VYdqjYtnJoYWOLVqgt6JoTkVQMNbYYSCRKkm1CAwBjrvYywbY/YP9BScbJcqunf2F4R8t",
+	"hkocOzYWWCAnkZx5mpn3HjmBoS5KrVA5C+kE7PAECxGWPxvMUDkp8rAVWSad1ErkvxtdonESLaQjkVuM",
+	"oVw7mgAWQua8yNAOjSwZBinQez+lNvJTaugDtf7cz/yU5v41tdRGNKdrDvnziK7pnj7RDTW0jOjSv/Ez",
+	"fxHRVURLaumGltTQ4vl/mh7E4M5KhBSsM1KNoY6hFNb+p032zd18prmfchv+YrMff073dE2Nn9INzbvO",
+	"ltREtOAwNdREg33OamlBVwF4T1fRoZJDnWHE/76leZhksYG/DLmM/2Gfd3O68zOe+vDPX/d+3DFdHYPB",
+	"fyppMIP0rwfW10Y+WiH08SkOHfPxizHaMBmbinFr/N3iDx/zv1474B+zd9U9tLirrEHhMPtbON6NtCl4",
+	"BZlwuOdkgbsUXZlrKyKDyoVUsqgKSAcrsFQOx2i2upYZxCva1nrZHoCRUo10qCtdzjF65//3Mxbdz6j1",
+	"r6ilj51//Fv2T/AO3bL6rDM1Qd07iOFfNLYz4aDX7/W5d12iEqWEFA56/d5BkNGdBJISUcpkkIjKnSS5",
+	"HksF6aSOnx/rym2fGxxL6x6Y15YzuJIRfAd+yyCFPx4zOmbQup90dtZZQjlUASLKMpfDAEpOrVZPDwWv",
+	"vjc4ghS+S55ekqSL2mT9Dak36XemwnBgS61s54f9/uDFSgfHhZqb9x7CyUhUuXuxWt2t2lmsjsGJsWW7",
+	"ldVxLodwVD+pVFk0NinwQTo2qlEi79SzaDubTOq6/jIA",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

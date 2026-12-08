@@ -22,11 +22,11 @@ func (c Client) Register(t testing.TB, credentials generated.Credentials) genera
 }
 
 func (c Client) TryRegister(ctx context.Context, credentials generated.Credentials) (Response[generated.User], error) {
-	return request[generated.User](ctx, c, http.MethodPost, "/auth/register", credentials, nil)
+	return request[generated.User](ctx, c, http.MethodPost, "/api/1/auth/register", credentials, nil)
 }
 
 func (c Client) Login(ctx context.Context, credentials generated.Credentials) (Response[struct{}], error) {
-	return request[struct{}](ctx, c, http.MethodPost, "/auth/login", credentials, nil)
+	return request[struct{}](ctx, c, http.MethodPost, "/api/1/auth/login", credentials, nil)
 }
 
 func (c Client) StartSession(t testing.TB, credentials generated.Credentials) Client {
@@ -46,7 +46,7 @@ func (c Client) SessionCookie() *http.Cookie {
 }
 
 func (c Client) Profile(ctx context.Context) (Response[generated.User], error) {
-	return request[generated.User](ctx, c, http.MethodGet, "/users/me", nil, nil)
+	return request[generated.User](ctx, c, http.MethodGet, "/api/1/users/me", nil, nil)
 }
 
 func (c Client) CheckSession(ctx context.Context) (Response[struct{}], error) {
@@ -60,5 +60,5 @@ func (c Client) CheckSessionWithUserID(ctx context.Context, userID int) (Respons
 }
 
 func (c Client) Logout(ctx context.Context) (Response[struct{}], error) {
-	return request[struct{}](ctx, c, http.MethodPost, "/auth/logout", nil, nil)
+	return request[struct{}](ctx, c, http.MethodPost, "/api/1/auth/logout", nil, nil)
 }
