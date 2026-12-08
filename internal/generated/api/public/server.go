@@ -22,7 +22,10 @@ import (
 
 // Credentials defines model for Credentials.
 type Credentials struct {
-	Email    string `json:"email"`
+	// Email При регистрации адрес должен быть в нижнем регистре.
+	Email string `json:"email"`
+
+	// Password При регистрации пароль должен содержать не менее 12 символов Unicode и занимать не более 72 байт в UTF-8.
 	Password string `json:"password"`
 }
 
@@ -216,15 +219,17 @@ func (sh *strictHandler) Register(ctx *echo.Context) error {
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"rFPBbtswDP0VgdvRtZP2sMHHDR2wW7Gtp6EYGIlJVMiSJtIrisD/PlBOWhfNduqNIkU+8vHxADYNOUWK",
-	"wtAfgO2eBqzm50KOongM9YnOefEpYrgpKVMRTwz9FgNTA3nhOgAN6IMa8pgJemApPu5gaiAj80Mq7kxw",
-	"aqDQ79EXctD/PNZYZNw1p4y0uScrWu66lFS01kt8mxydhafT//9j1/zT73O4t0znYAuhkPuFoq9tKoNa",
-	"4FDoQvxA8FRp0dE/qfKVpMFHP4wD9OunZB+FdlRede0dNE+0LXp5PYBm+rhNFddL0JiOxAZH2evOLeqq",
-	"oYE/VFitHtbtql1pYylTxOyhh6t21V7VHcm+MtBpfhfSzkfoD1Pz7EijLD2Fdp7lSGJijYEjtsVnmeGu",
-	"dRAzjCxmQyakByoWmVpzcxQEz0GboqCPBsUEQhazvjS30esKjd1jQSt1sOj0y5BYzIdLc/vjy8VHs3kU",
-	"4hbqSKVO/NVBD99Ozc38Esun5B5nYUWhWLvFnMORpu6eU3w+HrXeF9pCD++65+vq5ih3y7uaXi5RykjV",
-	"wTlFnlV1uVq/GXTVbcV8Sfb30VpihhrY4hjkzSDnEz2DeQo0ILhjFXAeN8FbuFNfpyovEcOsFyaeZVgl",
-	"NKpWu0FvfJqmvwMA",
+	"rFTBbttGEP0VYtojLUr2oQWPLVqgt6KoT4VRrMWRvAa5y+4uGxgCAVkJcomB5A/yC7Jj2nQiOb8w+0fB",
+	"LG1ZioQAAXzicmbfzsx7b3cCQ12UWqFyFtIJ2OEJFiIsfzWYoXJS5OFXZJl0UiuR/2l0icZJtJCORG4x",
+	"hnItNAEshMx5kaEdGlkyDFKg935KbeSn1NAHav25n/kpzf1raqmNaE7XnPLnEV3TPX2iG2poGdGlf+Nn",
+	"/iKiq4iW1NINLamhxdfnND2IwZ2VCClYZ6QaQx1DKax9oU323d18prmfchv+YrMff073dE2Nn9INzbvO",
+	"ltREtOA0NdREg33e1dKCrgLwnq6iQyWHOsOIz76leZhksYG/DHsZ/9M+/83pzs946sO/f9/7ecd0dQwG",
+	"/6ukwQzSfx5YXxv5aIXQx6c4dMzHb8Zow2RsKsat8XeLP3zc/+3aAf+4e1fdQ4u7yhoUDrN/heO/kTYF",
+	"ryATDvecLHCXoitzbWVkULmQShZVAelgBZbK4RjNVtcyg3hF21ov2wMwUqqRDnWlyzlH7/xLP2PR/Yxa",
+	"/4pa+tj5x79l/wTv0C2rzzpTE9S9gxj+R2M7Ew56/V6fe9clKlFKSOGg1+8dBBndSSApEZU7SXI9lgrS",
+	"SR0/BXTl1iMGx9K6B5615RyfawQ7/o8MUvjrcUfHA1r3i87OOgMohypARFnmchhAyanV6ulZ4NWPBkeQ",
+	"wg/J07uRdFmbrL8Y9SbZzlQYArbUynbq7/cHz1Y6+CvU3LzlECIjUeXu2Wp1d2hnsToGJ8aWzVVWx7kc",
+	"whHHEnagUSLvhLJoO/2DdpVFY5OC719d118GAA==",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

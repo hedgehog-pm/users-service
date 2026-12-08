@@ -1,22 +1,21 @@
 openapi: 3.0.3
 info:
-  title: Users authentication
+  title: Аутентификация пользователей
   version: 1.0.0
 paths:
   /auth/register:
     post:
       operationId: Register
       tags: [public]
-      description: Email must be lowercase. Passwords must contain at least 12 Unicode characters and at most 72 UTF-8 bytes.
       responses:
         '201':
-          description: Success
+          description: ""
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/User'
         default:
-          description: Error
+          description: ""
           content:
             application/json:
               schema:
@@ -32,13 +31,13 @@ paths:
       operationId: Login
       responses:
         '204':
-          description: Session created
+          description: ""
           headers:
             Set-Cookie:
               schema:
                 type: string
         default:
-          description: Error
+          description: ""
           content:
             application/json:
               schema:
@@ -54,13 +53,13 @@ paths:
       operationId: Logout
       responses:
         '204':
-          description: Success
+          description: ""
           headers:
             Set-Cookie:
               schema:
                 type: string
         default:
-          description: Error
+          description: ""
           content:
             application/json:
               schema:
@@ -75,13 +74,13 @@ paths:
       operationId: Me
       responses:
         '200':
-          description: Success
+          description: ""
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/User'
         default:
-          description: Error
+          description: ""
           content:
             application/json:
               schema:
@@ -101,20 +100,20 @@ paths:
           type: string
       responses:
         '204':
-          description: Valid session
+          description: ""
           headers:
             X-UserId:
               required: true
               schema:
                 type: string
         '401':
-          description: Missing or invalid session
+          description: ""
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         default:
-          description: Error
+          description: ""
           content:
             application/json:
               schema:
@@ -130,8 +129,10 @@ components:
       properties:
         email:
           type: string
+          description: При регистрации адрес должен быть в нижнем регистре.
         password:
           type: string
+          description: При регистрации пароль должен содержать не менее 12 символов Unicode и занимать не более 72 байт в UTF-8.
     User:
       type: object
       required:
