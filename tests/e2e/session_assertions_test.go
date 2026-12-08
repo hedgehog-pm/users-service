@@ -37,7 +37,7 @@ func (c Client) ExpectSessionExpires(t testing.TB, timeout time.Duration) {
 	}, timeout, 100*time.Millisecond)
 }
 
-func ExpectNoIdentity(t testing.TB, status int, response Response[struct{}], err error) {
+func ExpectNoIdentity[T any](t testing.TB, status int, response Response[T], err error) {
 	t.Helper()
 
 	response.RequireStatus(t, status, err)
