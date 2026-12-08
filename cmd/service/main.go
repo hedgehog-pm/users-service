@@ -88,7 +88,6 @@ func run() error {
 		user.New(users, passwords, sessions),
 		sessions,
 		sessionManager,
-		config.Origin,
 	)
 	if err != nil {
 		return err

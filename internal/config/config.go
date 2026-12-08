@@ -16,7 +16,6 @@ type Config struct {
 	DatabaseURL       string `env:"DATABASE_URL" env-required:"true"`
 	RedisURL          string `env:"REDIS_URL" env-required:"true"`
 	Address           string `env:"HTTP_ADDR" env-default:"127.0.0.1:8081"`
-	Origin            string `env:"PUBLIC_ORIGIN" env-required:"true"`
 	SessionTTLSeconds int64  `env:"SESSION_TTL_SECONDS" env-default:"2592000"`
 }
 
@@ -43,7 +42,6 @@ func Load() (Config, error) {
 	if err := validation.ValidateStruct(
 		&cfg,
 		validation.Field(&cfg.Address, validation.Required),
-		validation.Field(&cfg.Origin, validation.Required),
 		validation.Field(&cfg.DatabaseURL, validation.Required),
 		validation.Field(&cfg.RedisURL, validation.Required),
 		validation.Field(

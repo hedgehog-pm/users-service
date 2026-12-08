@@ -136,10 +136,9 @@ func (d ServiceDependencies) StartService(t testing.TB, options ...testcontainer
 
 	config := []testcontainers.ContainerCustomizer{
 		testcontainers.WithEnv(map[string]string{
-			"DATABASE_URL":  d.postgres.db.dsn,
-			"REDIS_URL":     "redis://redis:6379/0",
-			"HTTP_ADDR":     "0.0.0.0:8080",
-			"PUBLIC_ORIGIN": "https://users.example.test",
+			"DATABASE_URL": d.postgres.db.dsn,
+			"REDIS_URL":    "redis://redis:6379/0",
+			"HTTP_ADDR":    "0.0.0.0:8080",
 		}),
 		testcontainers.WithExposedPorts(port),
 		bindLoopback(port),

@@ -68,15 +68,6 @@ func TestSessions(t *testing.T) {
 		ExpectNoIdentity(t, http.StatusUnauthorized, checked, err)
 	})
 
-	t.Run("cross-origin logout is rejected", func(t *testing.T) {
-		session := api.StartSession(t, credentials)
-
-		logout, err := session.LogoutFromOtherOrigin(t.Context(), "https://other.example.test")
-		logout.RequireStatus(t, http.StatusForbidden, err)
-
-		session.ExpectSession(t, user.ID)
-	})
-
 	t.Run("login replaces only the current session", func(t *testing.T) {
 		first := api.StartSession(t, credentials)
 		second := api.StartSession(t, credentials)

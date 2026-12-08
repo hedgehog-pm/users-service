@@ -7,7 +7,6 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/alexedwards/scs/v2"
@@ -35,7 +34,6 @@ func New(
 	users *user.Usecase,
 	sessions *session.Usecase,
 	sessionManager *scs.SessionManager,
-	origin string,
 ) (http.Handler, error) {
 	sessionSpec, err := generated.GetSpec()
 	if err != nil {
@@ -47,19 +45,7 @@ func New(
 		return nil, err
 	}
 
-	crossOrigin := http.NewCrossOriginProtection()
-	if err := crossOrigin.AddTrustedOrigin(origin); err != nil {
-		return nil, err
-	}
-
-	crossOrigin.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, r, http.StatusForbidden, generated.Error{
-			Code:  "forbidden",
-			Error: "cross-origin request",
-		})
-	}))
-
-	sessionManager.Cookie.Secure = strings.HasPrefix(origin, "https://")
+	sessionManager.Cookie.Secure = true
 	sessionManager.Cookie.SameSite = http.SameSiteStrictMode
 	sessionManager.ErrorFunc = func(w http.ResponseWriter, r *http.Request, _ error) {
 		slog.ErrorContext(r.Context(), "session storage operation failed")
@@ -80,7 +66,6 @@ func New(
 	server.Use(
 		apimiddleware.NoStore(),
 		middleware.SecureWithConfig(middleware.SecureConfig{ContentTypeNosniff: "nosniff"}),
-		echo.WrapMiddleware(crossOrigin.Handler),
 		middleware.BodyLimit(8*1024),
 		middleware.ContextTimeout(10*time.Second),
 	)

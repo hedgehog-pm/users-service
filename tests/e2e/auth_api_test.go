@@ -62,10 +62,3 @@ func (c Client) CheckSessionWithUserID(ctx context.Context, userID int) (Respons
 func (c Client) Logout(ctx context.Context) (Response[struct{}], error) {
 	return request[struct{}](ctx, c, http.MethodPost, "/auth/logout", nil, nil)
 }
-
-func (c Client) LogoutFromOtherOrigin(ctx context.Context, origin string) (Response[struct{}], error) {
-	return request[struct{}](ctx, c, http.MethodPost, "/auth/logout", nil, http.Header{
-		"Origin":         {origin},
-		"Sec-Fetch-Site": {"same-site"},
-	})
-}
