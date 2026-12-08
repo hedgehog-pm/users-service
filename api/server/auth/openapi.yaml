@@ -1,0 +1,160 @@
+openapi: 3.0.3
+info:
+  title: Аутентификация пользователей
+  version: 1.0.0
+paths:
+  /api/1/auth/register:
+    post:
+      operationId: Register
+      tags: [public]
+      responses:
+        '201':
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        default:
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+  /api/1/auth/login:
+    post:
+      operationId: Login
+      responses:
+        '204':
+          description: ""
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+        default:
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+  /api/1/auth/logout:
+    post:
+      operationId: Logout
+      responses:
+        '204':
+          description: ""
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+        default:
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: session
+        in: cookie
+        schema:
+          type: string
+  /api/1/users/me:
+    get:
+      operationId: Me
+      responses:
+        '200':
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        default:
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: session
+        in: cookie
+        schema:
+          type: string
+  /internal/auth/session:
+    get:
+      operationId: CheckSession
+      parameters:
+      - name: session
+        in: cookie
+        schema:
+          type: string
+      responses:
+        '204':
+          description: ""
+          headers:
+            X-UserId:
+              required: true
+              schema:
+                type: string
+        '401':
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        default:
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  schemas:
+    Credentials:
+      type: object
+      additionalProperties: false
+      required:
+      - email
+      - password
+      properties:
+        email:
+          type: string
+          description: При регистрации адрес должен быть в нижнем регистре.
+        password:
+          type: string
+          description: При регистрации пароль должен содержать не менее 12 символов Unicode и занимать не более 72 байт в UTF-8.
+    User:
+      type: object
+      required:
+      - id
+      - email
+      - created_at
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        email:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+    Error:
+      type: object
+      required:
+      - code
+      - error
+      properties:
+        code:
+          type: string
+        error:
+          type: string

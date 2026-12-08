@@ -11,4 +11,5 @@ types:
     alias_of: int
 psql:
   driver: github.com/jackc/pgx/v5/stdlib
-  queries: []
+  queries:
+    - internal/generated/bob

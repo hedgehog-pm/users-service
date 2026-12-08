@@ -1,0 +1,10 @@
+package: public
+generate:
+  models: true
+  strict-server: true
+  embedded-spec: true
+  echo5-server: true
+output: internal/generated/api/public/server.go
+output-options:
+  include-tags: [public]
+  name-normalizer: ToCamelCaseWithInitialisms
